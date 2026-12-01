@@ -2,7 +2,7 @@
 
 # Whitefall
 
-[Play Whitefall on ChatGPT Sites](https://whitefall.benclawbot.chatgpt.site/)
+[Open the Whitefall game on ChatGPT Sites](https://whitefall.benclawbot.chatgpt.site/) (owner access)
 
 Whitefall is a 3D downhill skiing and snowboarding game set on Mont Verdan. Pick a drop point on the interactive map, choose your gear, then find your own line to the valley. Ride in first person to read the slope, or switch to the chase camera to see the rider and grabs.
 
@@ -34,7 +34,7 @@ Try a snowboard combo by holding `Space`, pressing `D` and `S`, releasing `Space
 
 ## Build and test
 
-Use Node.js 24 and npm. From the repository root, run:
+Use Node.js 24 and npm. Run these commands from the repository root.
 
 ```sh
 npm ci
