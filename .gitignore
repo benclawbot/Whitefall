@@ -1,0 +1,5 @@
+/node_modules/
+/dist/
+/artifacts/
+/game/materials/valais-dem.tif
+__pycache__/

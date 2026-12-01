@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090d17">
+  <meta name="description" content="Choose a drop on Mont Verdan and ski or snowboard a full alpine descent in your browser.">
+  <title>Whitefall · Alpine Freeride</title>
+  <style>/* STYLE */</style>
+</head>
+<body>
+  <main id="base">
+    <header class="title-art">
+      <div class="title-block">
+        <div class="freeride-label"><i class="summit-logo" aria-hidden="true"></i> Alpine freeride</div>
+        <h1>Whitefall</h1>
+      </div>
+    </header>
+    <section class="map" id="map" aria-label="Interactive 3D mountain map">
+      <div id="map-scene" class="scene-host"></div>
+      <div class="map-top">
+        <div class="map-heading"><div class="eyebrow">Terrain map</div><h2>Mont Verdan</h2><p id="map-elevation"></p></div>
+        <div class="map-links">
+          <button class="utility" id="help-toggle" type="button" aria-expanded="false" aria-controls="help">Controls <kbd>?</kbd></button>
+          <a href="https://github.com/benclawbot/Whitefall" target="_blank" rel="noopener noreferrer">Source on GitHub</a>
+        </div>
+      </div>
+      <div id="map-markers" class="markers"></div>
+      <div class="map-tools" aria-label="Map zoom">
+        <div class="compass" aria-label="North"><span id="compass-point">↑</span><small>N</small></div>
+        <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
+        <button type="button" id="zoom-out" aria-label="Zoom out">−</button>
+      </div>
+      <div class="map-bottom">
+        <p id="map-hint">Click to place a drop · Drag to rotate</p>
+      </div>
+      <p id="status" role="status">Loading the mountain…</p>
+    </section>
+    <form id="setup">
+      <div class="entry-info" aria-live="polite">
+        <div><span class="eyebrow">Drop point</span><strong id="drop-name">North Face</strong></div>
+        <output id="drop-altitude" aria-label="Drop altitude"></output>
+      </div>
+      <fieldset>
+        <legend>Equipment</legend>
+        <div class="choices equipment">
+          <label class="choice"><input type="radio" name="gear" value="ski" checked><span><i class="ski-icon" aria-hidden="true"></i>Skis</span></label>
+          <label class="choice"><input type="radio" name="gear" value="snowboard"><span><i class="board-icon" aria-hidden="true"></i>Snowboard</span></label>
+        </div>
+      </fieldset>
+      <fieldset aria-describedby="difficulty-detail">
+        <legend>Difficulty</legend>
+        <div class="choices difficulty">
+          <label class="choice"><input type="radio" name="difficulty" value="forgiving" checked><span>Forgiving</span></label>
+          <label class="choice"><input type="radio" name="difficulty" value="technical"><span>Technical</span></label>
+          <label class="choice"><input type="radio" name="difficulty" value="expert"><span>Expert</span></label>
+        </div>
+        <p class="difficulty-detail" id="difficulty-detail">Quick steering and softer landings.</p>
+      </fieldset>
+      <fieldset>
+        <legend>Camera</legend>
+        <div class="choices camera">
+          <label class="choice"><input type="radio" name="camera" value="first" checked><span>First person</span></label>
+          <label class="choice"><input type="radio" name="camera" value="third"><span>Third person</span></label>
+        </div>
+      </fieldset>
+      <button class="primary" id="start" type="submit" disabled>Drop in <span aria-hidden="true">↘</span></button>
+    </form>
+  </main>
+  <aside class="quick-help" id="help" hidden aria-label="How to ride">
+    <p><strong>How to ride</strong><button id="help-close" class="utility" type="button" aria-label="Close controls">×</button></p>
+    <p>Choose a named drop or click a snow slope. Pick your equipment, difficulty, and camera before you drop in.</p>
+    <p>Steer with <kbd>←</kbd> and <kbd>→</kbd>. Hold <kbd>↑</kbd> to tuck or <kbd>↓</kbd> to brake. Tap <kbd>Space</kbd> to jump, or hold and release it for a bigger pop. Press <kbd>M</kbd> to toggle wind.</p>
+    <p>Jump and press <kbd>A</kbd> or <kbd>D</kbd> to spin, <kbd>W</kbd> for a front flip, or <kbd>S</kbd> for a backflip. A fresh arrow press in the air works too.</p>
+    <p>Press <kbd>1</kbd> for Indy or Safety, <kbd>2</kbd> for Melon or Mute, <kbd>3</kbd> for the nose or tip, or <kbd>4</kbd> for the tail. Combine a rotation and a grab in one jump, then land to score a combo.</p>
+    <details>
+      <summary>Terrain credits</summary>
+      <p>Produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.</p>
+      <p>The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30.</p>
+      <p>Snow, cliff, stone, wood, and slate textures by Poly Haven, CC0.</p>
+    </details>
+  </aside>
+  <section id="ride" aria-label="First-person descent" tabindex="-1" hidden>
+    <div id="ride-scene" class="scene-host"></div>
+    <div id="ride-hud">
+      <header class="ride-header">
+        <div><p class="eyebrow" id="ride-setup"></p><h2 id="ride-title"></h2></div>
+        <div class="ride-actions">
+          <button class="utility" id="wind-toggle" type="button" aria-pressed="true"><span id="wind-label">Wind on</span><kbd>M</kbd></button>
+          <button class="utility" id="back" type="button">Terrain map <kbd>Esc</kbd></button>
+        </div>
+      </header>
+      <div id="ride-alert" role="status"></div>
+      <div class="telemetry">
+        <div class="speed"><strong id="speed">0</strong><span>KM/H</span></div>
+        <div class="elevation"><span>ALTITUDE</span><strong id="altitude"></strong></div>
+        <div class="time"><span>TIME</span><strong id="time">0:00</strong></div>
+        <div class="descent-progress"><span>TO VALLEY</span><strong id="remaining"></strong><progress id="progress" max="1" value="0" aria-label="Descent progress"></progress></div>
+      </div>
+    </div>
+    <div id="finish" class="finish" hidden>
+      <div>
+        <p class="eyebrow">MONT VERDAN</p>
+        <h2>Valley reached.</h2>
+        <dl><div><dt>Time</dt><dd id="finish-time"></dd></div><div><dt>Distance</dt><dd id="finish-distance"></dd></div><div><dt>Top speed</dt><dd id="finish-speed"></dd></div><div><dt>Tricks</dt><dd><span id="finish-tricks"></span><small id="finish-combos"></small></dd></div></dl>
+        <button id="again" class="primary" type="button">Ride again <span aria-hidden="true">↘</span></button>
+        <button id="finish-back" class="utility" type="button">Back to terrain map</button>
+      </div>
+    </div>
+  </section>
+  <script>/* GAME */</script>
+</body>
+</html>
