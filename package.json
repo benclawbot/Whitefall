@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "build": "node game/build.mjs",
-    "test": "node game/self-check.mjs",
+    "test": "node game/self-check.mjs && node game/ride-check.mjs",
     "test:browser": "npm run build && node game/first-person-check.mjs"
   },
   "dependencies": {

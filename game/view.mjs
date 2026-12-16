@@ -641,6 +641,13 @@ export function createView(surface, host) {
   mode(false, host);
   return {
     canvas: renderer.domElement, renderMap, redrawRide, remember, markSnow: snowTracks.mark,
+    restore(run, markers) {
+      if (renderer.getContext().isContextLost()) throw new Error('WebGL is still unavailable.');
+      width = height = shadowFrame = 0;
+      renderer.resetState();
+      if (playing) redrawRide(run, 0);
+      else renderMap(markers);
+    },
     begin(run, parent, perspective) {
       thirdPerson = perspective === 'third';
       powder.reset();

@@ -16,7 +16,11 @@ North Face starts high on a steep powder face. Glacier Bowl gives you room to bu
 
 ## Controls
 
-Whitefall is built for a keyboard and a browser with WebGL 2.
+Use a keyboard or touchscreen in a browser with WebGL 2.
+
+**Touch:** Hold an arrow to steer. With your other thumb, hold Tuck or Brake, or press and release Jump. Hold Jump longer for more height. In the air, tap a spin, flip or grab, or combine them.
+
+Switching away pauses your descent. Select **Resume** to continue. If graphics are interrupted, wait for them to return; your drop and run stay in place. If recovery fails, reload the page.
 
 | Key | Action |
 | --- | --- |

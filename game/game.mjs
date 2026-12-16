@@ -1,6 +1,7 @@
 import { baseAltitude, bounds, drops, makeSurface, move, newRun, valley } from './mountain.mjs';
 import { createView } from './view.mjs';
 import { createWind } from './wind.mjs';
+import { createRideInput } from './ride-input.mjs';
 
 const $ = id => document.getElementById(id);
 const setup = $('setup'), base = $('base'), ride = $('ride');
@@ -10,10 +11,13 @@ const modes = {
   technical: 'More speed and less room for hard landings.',
   expert: 'More momentum and a sharper penalty for hitting rock.'
 };
-const controls = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', Space: 'jump' };
+const controls = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', Space: 'jumpHeld' };
 const trickKeys = { a: 'leftSpin', d: 'rightSpin', w: 'frontFlip', s: 'backFlip', 1: 'indy', 2: 'melon', 3: 'nose', 4: 'tail' };
 const airArrows = { ArrowLeft: 'leftSpin', ArrowRight: 'rightSpin', ArrowUp: 'frontFlip', ArrowDown: 'backFlip' };
-const input = { left: false, right: false, up: false, down: false, jump: false, jumpHeld: false, tricks: [] };
+const pad = $('ride-pad');
+const pausePanel = $('ride-pause');
+const rideInput = createRideInput(pad, canRide, () => run.airborne);
+const input = rideInput.state;
 const wind = createWind();
 const formatNumber = value => Math.round(value).toLocaleString('en-US');
 const formatAltitude = value => `${formatNumber(value + baseAltitude)} m`;
@@ -24,12 +28,21 @@ function formatTime(seconds) {
 
 let surface, view, run, frame = 0, mapFrame = 0, lastTime = 0, accumulator = 0, prevHud = 0;
 let selected = drops[0], customDrop, gesture;
+let graphicsLost = false;
+function canRide() {
+  return !!run && !run.finished && !ride.hidden && pausePanel.hidden && !graphicsLost;
+}
+
+function status(text, kind = '') {
+  $('status').textContent = text;
+  $('status').dataset.kind = kind;
+}
 const markers = [];
 function mapUpdate() {
-  if (!view || base.hidden || mapFrame) return;
+  if (!view || base.hidden || mapFrame || graphicsLost) return;
   mapFrame = requestAnimationFrame(() => {
     mapFrame = 0;
-    view.renderMap(markers);
+    if (!graphicsLost && !base.hidden) view.renderMap(markers);
   });
 }
 
@@ -45,6 +58,7 @@ function addMarker(drop) {
 }
 
 function chooseDrop(drop) {
+  if ($('status').dataset.kind === 'slope') status('');
   selected = drop;
   $('drop-name').textContent = drop.name;
   $('drop-altitude').textContent = formatAltitude(surface.height(drop.x, drop.z));
@@ -58,21 +72,20 @@ function pickSlope(x, y) {
   if (!point) return;
   const limitX = Math.max(Math.abs(bounds.minX), bounds.maxX) - 130;
   if (point.z < -635 || point.z > valley - 550 || Math.abs(point.x) > limitX) {
-    $('status').textContent = 'Choose a slope below the main ridgeline and above the valley.';
+    status('Choose a slope below the main ridgeline and above the valley.', 'slope');
     return;
   }
   const { height } = surface;
   const side = (height(point.x + 9, point.z) - height(point.x - 9, point.z)) / 18;
   const fall = (height(point.x, point.z + 34) - height(point.x, point.z)) / 34;
   if (surface.hitObstacle(point.x, point.z, point.x, point.z, point.y)) {
-    $('status').textContent = 'Choose a drop point with room to land away from obstacles.';
+    status('Choose a drop point with room to land away from obstacles.', 'slope');
     return;
   }
   if (Math.hypot(side, fall) > 1.2 || fall > .28) {
-    $('status').textContent = 'Choose a snow slope with a clear downhill entry.';
+    status('Choose a snow slope with a clear downhill entry.', 'slope');
     return;
   }
-  $('status').textContent = '';
   if (customDrop) {
     const index = markers.findIndex(([drop]) => drop === customDrop);
     markers[index][1].remove();
@@ -89,10 +102,30 @@ function setHelp(open) {
   (open ? $('help-close') : $('help-toggle')).focus();
 }
 
-function clearKeys() {
-  for (const action of Object.values(controls)) input[action] = false;
-  input.jumpHeld = false;
-  input.tricks.length = 0;
+function pauseRide() {
+  rideInput.clear();
+  if (!run || run.finished || ride.hidden) return;
+  cancelAnimationFrame(frame);
+  wind.stop();
+  $('ride-hud').hidden = true;
+  pausePanel.hidden = false;
+  if (!graphicsLost) $('resume').focus();
+}
+
+function resumeRide() {
+  if (graphicsLost || document.hidden || pausePanel.hidden || !run || run.finished) return;
+  rideInput.clear();
+  pausePanel.hidden = true;
+  $('ride-hud').hidden = false;
+  ride.focus();
+  wind.start();
+  lastTime = performance.now();
+  frame = requestAnimationFrame(tick);
+}
+
+function updateAirPad() {
+  const hidden = !run.airborne;
+  if ($('air-pad').hidden !== hidden) $('air-pad').hidden = hidden;
 }
 
 function updateHud() {
@@ -104,17 +137,24 @@ function updateHud() {
   $('progress').value = (run.z - selected.z) / (valley - selected.z);
   const alert = $('ride-alert');
   const message = run.noticeTime > 0 ? run.trickNotice : run.hit > 0 ? run.hitMessage
-    : run.trick?.label || (run.airborne ? 'Airborne · A/D spin · W/S flip · 1–4 grab' : '');
+    : run.trick?.label || (run.airborne
+      ? pad.offsetWidth ? 'Airborne · Tap a trick' : 'Airborne · A/D spin · W/S flip · 1–4 grab'
+      : '');
   if (alert.textContent !== message) alert.textContent = message;
 }
 
 function start() {
-  if (!view) return;
+  if (!view || graphicsLost) return;
   const choices = new FormData(setup);
   if (run) view.remember();
   run = newRun(selected, choices.get('gear'), choices.get('difficulty'), surface.height);
   wind.start();
-  clearKeys();
+  rideInput.clear();
+  pausePanel.hidden = true;
+  updateAirPad();
+  for (const button of pad.querySelectorAll('[data-ski]')) {
+    button.textContent = run.gear === 'ski' ? button.dataset.ski : button.dataset.board;
+  }
   $('help').hidden = true;
   $('help-toggle').setAttribute('aria-expanded', 'false');
   $('finish').hidden = true;
@@ -135,8 +175,8 @@ function start() {
 }
 
 function tick(now) {
-  if (!run || ride.hidden || run.finished) return;
-  const elapsed = Math.min(.12, (now - lastTime) / 1000);
+  if (!canRide()) return;
+  const elapsed = Math.max(0, Math.min(.12, (now - lastTime) / 1000));
   lastTime = now;
   accumulator += elapsed;
   const step = 1 / 60;
@@ -147,6 +187,7 @@ function tick(now) {
     input.tricks.length = 0;
     accumulator -= step;
   }
+  updateAirPad();
   view.redrawRide(run, elapsed);
   wind.update(run.speed);
   if (now - prevHud > 95 || run.finished) {
@@ -154,6 +195,7 @@ function tick(now) {
     prevHud = now;
   }
   if (run.finished) {
+    rideInput.clear();
     wind.stop();
     $('finish-time').textContent = formatTime(run.elapsed);
     $('finish-distance').textContent = `${(run.distance / 1000).toFixed(2)} km`;
@@ -169,10 +211,11 @@ function tick(now) {
 }
 
 function backToMap() {
-  if (ride.hidden) return;
+  if (ride.hidden || graphicsLost) return;
   cancelAnimationFrame(frame);
   wind.stop();
-  clearKeys();
+  rideInput.clear();
+  pausePanel.hidden = true;
   const traced = view.remember();
   run = null;
   ride.hidden = true;
@@ -181,6 +224,17 @@ function backToMap() {
   view.overview(mapHost);
   mapUpdate();
   $('start').focus();
+}
+
+function graphicsState(lost, message) {
+  graphicsLost = lost;
+  for (const id of ['start', 'again', 'resume', 'pause-map', 'finish-back']) $(id).disabled = lost;
+  if (!ride.hidden) {
+    $('graphics-note').textContent = message;
+    $('graphics-note').hidden = !lost;
+  } else if (lost || $('status').dataset.kind === 'graphics') {
+    status(message, lost ? 'graphics' : '');
+  }
 }
 
 function init() {
@@ -200,12 +254,28 @@ function init() {
   $('start').disabled = false;
   view.canvas.addEventListener('webglcontextlost', event => {
     event.preventDefault();
-    if (!ride.hidden) backToMap();
-    $('start').disabled = true;
-    $('status').textContent = 'Graphics connection lost. Reload the game to try again.';
+    gesture = null;
+    view.canvas.classList.remove('grabbing');
+    cancelAnimationFrame(mapFrame);
+    mapFrame = 0;
+    graphicsState(true, 'Restoring graphics… Reload if this message stays on screen.');
+    pauseRide();
+  });
+  view.canvas.addEventListener('webglcontextrestored', () => {
+    if (!graphicsLost) return;
+    try {
+      // Three.js has already restored its context. Repaint the retained
+      // scene before enabling input, without rebuilding the run or drop.
+      view.restore(run, markers);
+      graphicsState(false, '');
+      if (!pausePanel.hidden) $('resume').focus();
+    } catch (error) {
+      console.error(error);
+      graphicsState(true, 'Graphics could not be restored. Reload the game to try again.');
+    }
   });
   view.canvas.addEventListener('pointerdown', event => {
-    if (!ride.hidden || event.button !== 0) return;
+    if (graphicsLost || !ride.hidden || event.button !== 0) return;
     gesture = { x: event.clientX, y: event.clientY, last: event.clientX, drag: false };
     view.canvas.setPointerCapture(event.pointerId);
   });
@@ -248,6 +318,8 @@ $('help-close').addEventListener('click', () => setHelp(false));
 $('back').addEventListener('click', backToMap);
 $('finish-back').addEventListener('click', backToMap);
 $('again').addEventListener('click', start);
+$('resume').addEventListener('click', resumeRide);
+$('pause-map').addEventListener('click', backToMap);
 function toggleWind() {
   const enabled = wind.toggle();
   $('wind-label').textContent = enabled ? 'Wind on' : 'Wind off';
@@ -257,20 +329,15 @@ $('wind-toggle').addEventListener('click', event => {
   toggleWind();
   if (event.detail) ride.focus();
 });
-window.addEventListener('blur', () => {
-  clearKeys();
-  wind.stop();
-});
-window.addEventListener('focus', () => {
-  if (run && !ride.hidden && !run.finished) wind.start();
-});
+window.addEventListener('blur', pauseRide);
+document.addEventListener('visibilitychange', () => { if (document.hidden) pauseRide(); });
 window.addEventListener('keydown', event => {
   if (event.code === 'Escape') {
     if (!ride.hidden) backToMap();
     else if (!$('help').hidden) setHelp(false);
     return;
   }
-  if (base.hidden && run && !run.finished) {
+  if (canRide()) {
     if (event.key.toLowerCase() === 'm' && !event.repeat) {
       toggleWind();
       return;
@@ -283,22 +350,11 @@ window.addEventListener('keydown', event => {
     } else if (controls[event.code]) {
       if (event.code === 'Space' && event.target instanceof HTMLButtonElement) return;
       event.preventDefault();
-      if (event.code === 'Space') {
-        if (!event.repeat && !run.airborne) input.jumpHeld = true;
-      } else {
-        input[controls[event.code]] = true;
-      }
+      if (!event.repeat) rideInput.press(event.code, controls[event.code]);
     }
   } else if (!base.hidden && event.key === '?') {
     setHelp($('help').hidden);
   }
 });
-window.addEventListener('keyup', event => {
-  if (event.code === 'Space') {
-    if (input.jumpHeld && run && !run.finished && !ride.hidden) input.jump = true;
-    input.jumpHeld = false;
-  } else if (controls[event.code]) {
-    input[controls[event.code]] = false;
-  }
-});
+window.addEventListener('keyup', event => rideInput.release(event.code));
 requestAnimationFrame(init);

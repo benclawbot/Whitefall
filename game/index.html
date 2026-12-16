@@ -70,6 +70,7 @@
   <aside class="quick-help" id="help" hidden aria-label="How to ride">
     <p><strong>How to ride</strong><button id="help-close" class="utility" type="button" aria-label="Close controls">×</button></p>
     <p>Choose a named drop or click a snow slope. Pick your equipment, difficulty, and camera before you drop in.</p>
+    <p>On touchscreens, hold a steering arrow with one thumb. Use the other to tuck, brake or hold and release Jump. Tap spins, flips or grabs while airborne.</p>
     <p>Steer with <kbd>←</kbd> and <kbd>→</kbd>. Hold <kbd>↑</kbd> to tuck or <kbd>↓</kbd> to brake. Tap <kbd>Space</kbd> to jump, or hold and release it for a bigger pop. Press <kbd>M</kbd> to toggle wind.</p>
     <p>Jump and press <kbd>A</kbd> or <kbd>D</kbd> to spin, <kbd>W</kbd> for a front flip, or <kbd>S</kbd> for a backflip. A fresh arrow press in the air works too.</p>
     <p>Press <kbd>1</kbd> for Indy or Safety, <kbd>2</kbd> for Melon or Mute, <kbd>3</kbd> for the nose or tip, or <kbd>4</kbd> for the tail. Combine a rotation and a grab in one jump, then land to score a combo.</p>
@@ -97,7 +98,37 @@
         <div class="time"><span>TIME</span><strong id="time">0:00</strong></div>
         <div class="descent-progress"><span>TO VALLEY</span><strong id="remaining"></strong><progress id="progress" max="1" value="0" aria-label="Descent progress"></progress></div>
       </div>
+      <div id="ride-pad" role="group" aria-label="Touch controls">
+        <div class="ride-bank">
+          <button type="button" data-ride="left" aria-label="Steer left">←</button>
+          <button type="button" data-ride="right" aria-label="Steer right">→</button>
+        </div>
+        <div class="ride-bank">
+          <button type="button" data-ride="up">Tuck</button>
+          <button type="button" data-ride="down">Brake</button>
+          <button type="button" data-ride="jumpHeld" aria-label="Hold and release to jump">Jump</button>
+        </div>
+        <div id="air-pad" role="group" aria-label="Air tricks" hidden>
+          <button type="button" data-trick="leftSpin" aria-label="Spin left">Spin ←</button>
+          <button type="button" data-trick="rightSpin" aria-label="Spin right">Spin →</button>
+          <button type="button" data-trick="frontFlip" aria-label="Front flip">Front</button>
+          <button type="button" data-trick="backFlip" aria-label="Backflip">Back</button>
+          <button type="button" data-trick="indy" data-ski="Safety" data-board="Indy">Safety</button>
+          <button type="button" data-trick="melon" data-ski="Mute" data-board="Melon">Mute</button>
+          <button type="button" data-trick="nose" data-ski="Tip" data-board="Nose">Tip</button>
+          <button type="button" data-trick="tail">Tail</button>
+        </div>
+      </div>
     </div>
+    <div id="ride-pause" class="finish" role="dialog" aria-modal="true" aria-labelledby="pause-title" hidden>
+      <div>
+        <p class="eyebrow">Mont Verdan</p>
+        <h2 id="pause-title">Descent paused.</h2>
+        <button id="resume" class="primary" type="button">Resume <span aria-hidden="true">↘</span></button>
+        <button id="pause-map" class="utility" type="button">Back to terrain map</button>
+      </div>
+    </div>
+    <p id="graphics-note" role="status" hidden></p>
     <div id="finish" class="finish" hidden>
       <div>
         <p class="eyebrow">MONT VERDAN</p>
